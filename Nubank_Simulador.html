@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nubank Simulador</title>
+
+    <!-- Tags para funcionar como Web App no celular -->
+    <meta name="theme-color" content="#820AD1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Nubank">
+    <link rel="apple-touch-icon" href="https://placehold.co/180x180/820AD1/FFFFFF?text=nu">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        nuPurple: '#820AD1',
+                        nuPurpleDark: '#6A06AC',
+                        nuPurpleLight: '#9B27E5',
+                        nuBg: '#FFFFFF',
+                        nuSurface: '#F0F1F5',
+                        nuText: '#111111',
+                        nuMuted: '#6B7280',
+                        nuGreen: '#00C86B'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FFFFFF;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Esconder barra de rolagem mantendo funcionalidade */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animação suave para modais */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Tema Escuro (Preto) */
+        body.dark-mode,
+        body.dark-mode #app,
+        body.dark-mode main,
+        body.dark-mode .modal {
+            background-color: #000000 !important;
+            color: #FFFFFF !important;
+        }
+        body.dark-mode .bg-white,
+        body.dark-mode .bg-white\/95 {
+            background-color: #111111 !important;
+        }
+        body.dark-mode .bg-nuSurface {
+            background-color: #1C1C1E !important;
+            color: #FFFFFF !important;
+        }
+        body.dark-mode .text-nuText {
+            color: #FFFFFF !important;
+        }
+        body.dark-mode .text-nuMuted {
+            color: #A1A1AA !important;
+        }
+        body.dark-mode .border-gray-100,
+        body.dark-mode .border-gray-200,
+        body.dark-mode hr {
+            border-color: #27272A !important;
+        }
+        body.dark-mode .hover\:bg-gray-50:hover,
+        body.dark-mode .hover\:bg-gray-200:hover {
+            background-color: #27272A !important;
+        }
+        body.dark-mode input,
+        body.dark-mode select {
+            color: #FFFFFF !important;
+            background-color: transparent !important;
+        }
+        body.dark-mode input.bg-white {
+            background-color: #1C1C1E !important;
+        }
+        body.dark-mode nav {
+            background-color: rgba(24, 24, 27, 0.95) !important;
+            border-color: #27272A !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-white flex justify-center">
+
+    <!-- Container Principal -->
+    <div id="app" class="w-full max-w-md h-screen bg-white relative flex flex-col overflow-hidden text-nuText shadow-xl">
+
+        <!-- Cabeçalho Roxo Fixo -->
+        <header class="bg-nuPurple text-white px-5 pt-6 pb-5 shrink-0">
+            <div class="flex items-center justify-between mb-5">
+                <button onclick="openModal('modalPerfil')" class="w-11 h-11 rounded-full bg-nuPurpleLight/80 flex items-center justify-center hover:bg-nuPurpleLight transition" title="Perfil e Configurações">
+                    <i class="fa-regular fa-user text-lg"></i>
+                </button>
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleTheme()" class="hover:opacity-80 transition p-1" title="Alternar fundo preto/branco">
+                        <i id="themeIcon" class="fa-regular fa-moon text-xl"></i>
+                    </button>
+                    <button onclick="togglePrivacy()" class="hover:opacity-80 transition p-1" title="Ocultar/Mostrar valores">
+                        <i id="eyeIcon" class="fa-regular fa-eye text-xl"></i>
+                    </button>
+                    <button onclick="openModal('modalAjuda')" class="hover:opacity-80 transition p-1" title="Ajuda">
+                        <i class="fa-regular fa-circle-question text-xl"></i>
+                    </button>
+                    <button onclick="openModal('modalDepositar')" class="hover:opacity-80 transition p-1" title="Adicionar dinheiro">
+                        <i class="fa-solid fa-envelope-open-text text-lg"></i>
+                    </button>
+                </div>
+            </div>
+            <h1 class="text-lg font-semibold tracking-tight">Olá, <span id="userName">Usuário</span></h1>
+        </header>
+
+        <!-- Área de Conteúdo Rolável -->
+        <main class="flex-1 overflow-y-auto no-scrollbar pb-28 bg-white">
+
+            <!-- Seção: Conta -->
+            <section onclick="openModal('modalExtrato')" class="px-5 py-6 cursor-pointer hover:bg-gray-50 transition">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-lg font-semibold">Conta</h2>
+                    <i class="fa-solid fa-chevron-right text-nuMuted text-xs"></i>
+                </div>
+                <p id="saldoDisplay" class="text-2xl font-semibold tracking-tight">R$ 2.540,80</p>
+            </section>
+
+            <!-- Carrossel de Ações Rápidas -->
+            <section class="pb-6">
+                <div class="flex overflow-x-auto no-scrollbar gap-3 px-5">
+                    <button onclick="openModal('modalPix')" class="flex flex-col items-center shrink-0 w-[72px] gap-2">
+                        <div class="w-16 h-16 rounded-full bg-nuSurface flex items-center justify-center hover:bg-gray-200 transition">
+                            <i class="fa-brands fa-pix text-xl text-nuText"></i>
+                        </div>
+                        <span class="text-xs font-medium text-center leading-tight">Área Pix</span>
+                    </button>
+
+                    <button onclick="openModal('modalPagar')" class="flex flex-col items-center shrink-0 w-[72px] gap-2">
+                        <div class="w-16 h-16 rounded-full bg-nuSurface flex items-center justify-center hover:bg-gray-200 transition">
+                            <i class="fa-solid fa-barcode text-xl text-nuText"></i>
+                        </div>
+                        <span class="text-xs font-medium text-center leading-tight">Pagar</span>
+                    </button>
+
+                    <button onclick="showToast('Valor pré-aprovado: R$ 15.000,00')" class="flex flex-col items-center shrink-0 w-[72px] gap-2 relative">
+                        <div class="w-16 h-16 rounded-full bg-nuSurface flex items-center justify-center hover:bg-gray-200 transition">
+                            <i class="fa-solid fa-hand-holding-dollar text-xl text-nuText"></i>
+                        </div>
+                        <span class="absolute top-12 bg-nuPurple text-white text-[9px] font-semibold px-1.5 py-0.5 rounded">R$ 15 mil</span>
+                        <span class="text-xs font-medium text-center leading-tight mt-1">Pegar empréstimo</span>
+                    </button>
+
+                    <button onclick="openModal('modalPix')" class="flex flex-col items-center shrink-0 w-[72px] gap-2">
+                        <div class="w-16 h-16 rounded-full bg-nuSurface flex items-center justify-center hover:bg-gray-200 transition">
+                            <i class="fa-solid fa-money-bill-transfer text-xl text-nuText"></i>
+                        </div>
+                        <span class="text-xs font-medium text-center leading-tight">Transferir</span>
+                    </button>
+
+                    <button onclick="openModal('modalDepositar')" class="flex flex-col items-center shrink-0 w-[72px] gap-2">
+                        <div class="w-16 h-16 rounded-full bg-nuSurface flex items-center justify-center hover:bg-gray-200 transition">
+                            <i class="fa-solid fa-arrow-down text-xl text-nuText"></i>
+                        </div>
+                        <span class="text-xs font-medium text-center leading-tight">Depositar</span>
+                    </button>
+
+                    <button onclick="openModal('modalRecarga')" class="flex flex-col items-center shrink-0 w-[72px] gap-2">
+                        <div class="w-16 h-16 rounded-full bg-nuSurface flex items-center justify-center hover:bg-gray-200 transition">
+                            <i class="fa-solid fa-mobile-screen-button text-xl text-nuText"></i>
+                        </div>
+                        <span class="text-xs font-medium text-center leading-tight">Recarga de celular</span>
+                    </button>
+
+                    <button onclick="showToast('Link de cobrança copiado!')" class="flex flex-col items-center shrink-0 w-[72px] gap-2">
+                        <div class="w-16 h-16 rounded-full bg-nuSurface flex items-center justify-center hover:bg-gray-200 transition">
+                            <i class="fa-solid fa-comment-dollar text-xl text-nuText"></i>
+                        </div>
+                        <span class="text-xs font-medium text-center leading-tight">Cobrar</span>
+                    </button>
+
+                    <button onclick="openModal('modalCaixinhas')" class="flex flex-col items-center shrink-0 w-[72px] gap-2">
+                        <div class="w-16 h-16 rounded-full bg-nuSurface flex items-center justify-center hover:bg-gray-200 transition">
+                            <i class="fa-solid fa-piggy-bank text-xl text-nuText"></i>
+                        </div>
+                        <span class="text-xs font-medium text-center leading-tight">Caixinhas</span>
+                    </button>
+
+                    <button onclick="openModal('modalPlanejamento')" class="flex flex-col items-center shrink-0 w-[72px] gap-2">
+                        <div class="w-16 h-16 rounded-full bg-nuSurface flex items-center justify-center hover:bg-gray-200 transition">
+                            <i class="fa-solid fa-chart-line text-xl text-nuText"></i>
+                        </div>
+                        <span class="text-xs font-medium text-center leading-tight">Investir</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Botão Meus Cartões -->
+            <section class="px-5 pb-5">
+                <button onclick="openModal('modalMeusCartoes')" class="w-full bg-nuSurface hover:bg-gray-200 transition rounded-xl p-4 flex items-center gap-3">
+                    <i class="fa-regular fa-credit-card text-lg text-nuText"></i>
+                    <span class="text-sm font-semibold">Meus cartões</span>
+                </button>
+            </section>
+
+            <hr class="border-t-2 border-gray-100">
+
+            <!-- Seção: Cartão de Crédito -->
+            <section onclick="openModal('modalCartoes')" class="px-5 py-6 cursor-pointer hover:bg-gray-50 transition">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-lg font-semibold">Cartão de crédito</h2>
+                    <i class="fa-solid fa-chevron-right text-nuMuted text-xs"></i>
+                </div>
+                <p class="text-sm text-nuMuted font-medium mb-1">Fatura atual</p>
+                <p id="faturaDisplay" class="text-2xl font-semibold tracking-tight mb-1">R$ 842,50</p>
+                <p class="text-xs text-nuMuted">Limite disponível de <span id="limiteDisponivelDisplay" class="font-medium text-nuText">R$ 4.157,50</span></p>
+            </section>
+
+            <hr class="border-t-2 border-gray-100">
+
+            <!-- Seção: Acompanhe também / Caixinhas -->
+            <section class="px-5 py-6">
+                <h2 class="text-lg font-semibold mb-4">Acompanhe também</h2>
+                <button onclick="openModal('modalCaixinhas')" class="w-full bg-nuSurface hover:bg-gray-200 transition rounded-xl p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-dollar-sign text-lg w-6 text-center"></i>
+                        <div class="text-left">
+                            <p class="text-sm font-semibold">Total em Caixinhas</p>
+                            <p id="caixinhasTotalDisplay" class="text-xs text-nuMuted font-medium">R$ 1.200,00</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-nuMuted text-xs"></i>
+                </button>
+            </section>
+
+            <hr class="border-t-2 border-gray-100">
+
+            <!-- Seção: Empréstimo -->
+            <section onclick="showToast('Valor disponível para empréstimo: R$ 15.000,00')" class="px-5 py-6 cursor-pointer hover:bg-gray-50 transition">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-lg font-semibold">Empréstimo</h2>
+                    <i class="fa-solid fa-chevron-right text-nuMuted text-xs"></i>
+                </div>
+                <p class="text-sm text-nuMuted font-medium">Valor disponível de até</p>
+                <p class="text-base font-semibold mt-0.5">R$ 15.000,00</p>
+            </section>
+
+            <hr class="border-t-2 border-gray-100">
+
+            <!-- Seção: Descubra mais -->
+            <section class="py-6">
+                <h2 class="text-lg font-semibold px-5 mb-4">Descubra mais</h2>
+                <div class="flex overflow-x-auto no-scrollbar gap-3 px-5">
+                    <div class="shrink-0 w-60 bg-nuSurface rounded-2xl overflow-hidden border border-gray-200">
+                        <div class="h-24 bg-gradient-to-br from-nuPurple to-purple-500 p-4 flex items-end">
+                            <span class="text-white text-xs font-semibold bg-white/20 px-2.5 py-1 rounded-full">Segurança</span>
+                        </div>
+                        <div class="p-4">
+                            <h3 class="text-sm font-semibold mb-1">Nubank Celular Seguro</h3>
+                            <p class="text-xs text-nuMuted mb-3">100% cobertura, 0% estresse. Simule agora.</p>
+                            <button onclick="showToast('Simulação de seguro indisponível no modo demo')" class="bg-nuPurple text-white text-xs font-semibold px-4 py-2 rounded-full">Conhecer</button>
+                        </div>
+                    </div>
+
+                    <div class="shrink-0 w-60 bg-nuSurface rounded-2xl overflow-hidden border border-gray-200">
+                        <div class="h-24 bg-gradient-to-br from-zinc-900 to-zinc-700 p-4 flex items-end">
+                            <span class="text-white text-xs font-semibold bg-white/20 px-2.5 py-1 rounded-full">Benefícios</span>
+                        </div>
+                        <div class="p-4">
+                            <h3 class="text-sm font-semibold mb-1">Indique o Nu para amigos</h3>
+                            <p class="text-xs text-nuMuted mb-3">Mostre aos seus amigos como é fácil ter uma vida sem burocracia.</p>
+                            <button onclick="showToast('Link de indicação copiado!')" class="bg-nuPurple text-white text-xs font-semibold px-4 py-2 rounded-full">Indicar amigos</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Barra de Navegação Inferior Flutuante -->
+        <nav class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md shadow-xl border border-gray-200 rounded-full px-7 py-3 flex items-center gap-10 z-20">
+            <button onclick="closeAllModals()" class="text-nuPurple text-xl p-1" title="Início">
+                <i class="fa-solid fa-arrow-right-arrow-left rotate-90"></i>
+            </button>
+            <button onclick="openModal('modalPlanejamento')" class="text-nuMuted hover:text-nuPurple transition text-xl p-1" title="Planejamento e Investimentos">
+                <i class="fa-solid fa-dollar-sign"></i>
+            </button>
+            <button onclick="openModal('modalExtrato')" class="text-nuMuted hover:text-nuPurple transition text-xl p-1" title="Conta Nubank">
+                <i class="fa-solid fa-building-columns"></i>
+            </button>
+        </nav>
+
+        <!-- Toast / Notificação Interna -->
+        <div id="toast" class="hidden fixed top-6 left-1/2 -translate-x-1/2 bg-zinc-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 items-center gap-2 whitespace-nowrap">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-nuGreen"></i>
+            <span id="toastMessage">Ação realizada!</span>
+        </div>
+
+        <!-- ================= MODAIS ================= -->
+
+        <!-- Modal Área Pix -->
+        <div id="modalPix" class="modal hidden absolute inset-0 bg-white text-nuText z-30 flex flex-col animate-slide-up">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200">
+                <button onclick="closeModal('modalPix')" class="p-2 -ml-2 text-nuText hover:bg-nuSurface rounded-full">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+                <span class="font-semibold text-sm">Área Pix</span>
+                <div class="w-8"></div>
+            </div>
+            <div class="p-5 flex-1 overflow-y-auto">
+                <h3 class="text-2xl font-semibold mb-2">Enviar um Pix</h3>
+                <p class="text-sm text-nuMuted mb-6">Transfira na hora, de graça, para qualquer chave.</p>
+
+                <form onsubmit="handlePix(event)" class="space-y-4">
+                    <div>
+                        <label class="text-xs font-semibold text-nuMuted uppercase">Chave Pix ou Nome</label>
+                        <input id="pixDest" type="text" required placeholder="Ex: Maria Silva ou email@exemplo.com" class="w-full mt-1 border-b-2 border-gray-200 focus:border-nuPurple outline-none py-2.5 text-base bg-transparent">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nuMuted uppercase">Valor (R$)</label>
+                        <input id="pixAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full mt-1 border-b-2 border-gray-200 focus:border-nuPurple outline-none py-2.5 text-2xl font-semibold bg-transparent">
+                    </div>
+                    <button type="submit" class="w-full bg-nuPurple hover:bg-nuPurpleDark text-white font-semibold py-4 rounded-full mt-6 transition">
+                        Confirmar Pix
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Pagar -->
+        <div id="modalPagar" class="modal hidden absolute inset-0 bg-white text-nuText z-30 flex flex-col animate-slide-up">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200">
+                <button onclick="closeModal('modalPagar')" class="p-2 -ml-2 text-nuText hover:bg-nuSurface rounded-full">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+                <span class="font-semibold text-sm">Pagar</span>
+                <div class="w-8"></div>
+            </div>
+            <div class="p-5 flex-1 overflow-y-auto">
+                <h3 class="text-2xl font-semibold mb-2">Pagar boleto</h3>
+                <p class="text-sm text-nuMuted mb-6">Simule o pagamento de uma conta usando o saldo da Conta.</p>
+
+                <form onsubmit="handlePagar(event)" class="space-y-4">
+                    <div>
+                        <label class="text-xs font-semibold text-nuMuted uppercase">Descrição da conta</label>
+                        <input id="pagarDesc" type="text" required placeholder="Ex: Conta de luz" class="w-full mt-1 border-b-2 border-gray-200 focus:border-nuPurple outline-none py-2.5 text-base bg-transparent">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nuMuted uppercase">Valor do boleto (R$)</label>
+                        <input id="pagarAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full mt-1 border-b-2 border-gray-200 focus:border-nuPurple outline-none py-2.5 text-2xl font-semibold bg-transparent">
+                    </div>
+                    <button type="submit" class="w-full bg-nuPurple hover:bg-nuPurpleDark text-white font-semibold py-4 rounded-full mt-6 transition">
+                        Pagar agora
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Depositar -->
+        <div id="modalDepositar" class="modal hidden absolute inset-0 bg-white text-nuText z-30 flex flex-col animate-slide-up">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200">
+                <button onclick="closeModal('modalDepositar')" class="p-2 -ml-2 text-nuText hover:bg-nuSurface rounded-full">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+                <span class="font-semibold text-sm">Depositar</span>
+                <div class="w-8"></div>
+            </div>
+            <div class="p-5 flex-1 overflow-y-auto">
+                <h3 class="text-2xl font-semibold mb-2">Adicionar dinheiro</h3>
+                <p class="text-sm text-nuMuted mb-6">Simule um depósito instantâneo na sua Conta do Nubank.</p>
+
+                <form onsubmit="handleDeposito(event)" class="space-y-4">
+                    <div>
+                        <label class="text-xs font-semibold text-nuMuted uppercase">Valor do depósito (R$)</label>
+                        <input id="depAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full mt-1 border-b-2 border-gray-200 focus:border-nuPurple outline-none py-2.5 text-2xl font-semibold bg-transparent">
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" onclick="document.getElementById('depAmount').value = 100" class="flex-1 bg-nuSurface hover:bg-gray-200 py-2 rounded-full text-xs font-semibold">+ R$ 100</button>
+                        <button type="button" onclick="document.getElementById('depAmount').value = 500" class="flex-1 bg-nuSurface hover:bg-gray-200 py-2 rounded-full text-xs font-semibold">+ R$ 500</button>
+                        <button type="button" onclick="document.getElementById('depAmount').value = 1000" class="flex-1 bg-nuSurface hover:bg-gray-200 py-2 rounded-full text-xs font-semibold">+ R$ 1.000</button>
+                    </div>
+                    <button type="submit" class="w-full bg-nuPurple hover:bg-nuPurpleDark text-white font-semibold py-4 rounded-full mt-6 transition">
+                        Confirmar depósito
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Recarga de Celular -->
+        <div id="modalRecarga" class="modal hidden absolute inset-0 bg-white text-nuText z-30 flex flex-col animate-slide-up">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200">
+                <button onclick="closeModal('modalRecarga')" class="p-2 -ml-2 text-nuText hover:bg-nuSurface rounded-full">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+                <span class="font-semibold text-sm">Recarga de celular</span>
+                <div class="w-8"></div>
+            </div>
+            <div class="p-5 flex-1 overflow-y-auto">
+                <h3 class="text-2xl font-semibold mb-2">Qual número você quer recarregar?</h3>
+                <form onsubmit="handleRecarga(event)" class="space-y-4 mt-4">
+                    <div>
+                        <label class="text-xs font-semibold text-nuMuted uppercase">Número com DDD</label>
+                        <input id="recargaNumero" type="tel" required placeholder="(11) 99999-9999" class="w-full mt-1 border-b-2 border-gray-200 focus:border-nuPurple outline-none py-2.5 text-lg font-medium bg-transparent">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nuMuted uppercase">Operadora</label>
+                        <select id="recargaOperadora" class="w-full mt-1 border-b-2 border-gray-200 focus:border-nuPurple outline-none py-2.5 text-base bg-transparent">
+                            <option value="Vivo">Vivo</option>
+                            <option value="Claro">Claro</option>
+                            <option value="TIM">TIM</option>
+                            <option value="Correios Celular">Correios Celular</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nuMuted uppercase">Valor da recarga</label>
+                        <div class="grid grid-cols-3 gap-2 mt-2">
+                            <button type="button" onclick="selectRecargaValor(20)" class="recarga-opt bg-nuSurface hover:bg-gray-200 py-3 rounded-xl text-sm font-semibold">R$ 20</button>
+                            <button type="button" onclick="selectRecargaValor(30)" class="recarga-opt bg-nuSurface hover:bg-gray-200 py-3 rounded-xl text-sm font-semibold">R$ 30</button>
+                            <button type="button" onclick="selectRecargaValor(50)" class="recarga-opt bg-nuSurface hover:bg-gray-200 py-3 rounded-xl text-sm font-semibold">R$ 50</button>
+                        </div>
+                        <input id="recargaAmount" type="number" step="0.01" min="10" required value="20" class="w-full mt-3 border-b-2 border-gray-200 focus:border-nuPurple outline-none py-2 text-xl font-semibold bg-transparent">
+                    </div>
+                    <button type="submit" class="w-full bg-nuPurple hover:bg-nuPurpleDark text-white font-semibold py-4 rounded-full mt-4 transition">
+                        Confirmar recarga
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Meus Cartões -->
+        <div id="modalMeusCartoes" class="modal hidden absolute inset-0 bg-white text-nuText z-30 flex flex-col animate-slide-up">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200">
+                <button onclick="closeModal('modalMeusCartoes')" class="p-2 -ml-2 text-nuText hover:bg-nuSurface rounded-full">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+                <span class="font-semibold text-sm">Meus cartões</span>
+                <div class="w-8"></div>
+            </div>
+            <div class="p-5 flex-1 overflow-y-auto space-y-6">
+                <div>
+                    <h4 class="text-xs font-semibold text-nuMuted uppercase mb-3">Cartão físico</h4>
+                    <div class="bg-nuSurface rounded-xl p-4 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid fa-credit-card text-xl text-nuPurple"></i>
+                            <div>
+                                <p class="text-sm font-semibold">Cartão físico</p>
+                                <p class="text-xs text-nuMuted">•••• 9104</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-semibold text-nuGreen">Ativo</span>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-semibold text-nuMuted uppercase mb-3">Cartões virtuais</h4>
+                    <div id="cardsList" class="space-y-3"></div>
+                </div>
+
+                <form onsubmit="createVirtualCard(event)" class="bg-nuSurface p-4 rounded-2xl space-y-3">
+                    <h4 class="text-sm font-semibold">Criar novo cartão virtual</h4>
+                    <input id="newCardName" type="text" required placeholder="Nome do cartão (ex: Streaming, Viagem)" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-nuPurple">
+                    <button type="submit" class="w-full bg-nuPurple hover:bg-nuPurpleDark text-white font-semibold py-3 rounded-full text-sm transition">
+                        + Criar cartão virtual
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Cartão de Crédito / Fatura -->
+        <div id="modalCartoes" class="modal hidden absolute inset-0 bg-white text-nuText z-30 flex flex-col animate-slide-up">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200">
+                <button onclick="closeModal('modalCartoes')" class="p-2 -ml-2 text-nuText hover:bg-nuSurface rounded-full">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+                <span class="font-semibold text-sm">Cartão de crédito</span>
+                <div class="w-8"></div>
+            </div>
+            <div class="p-5 flex-1 overflow-y-auto space-y-6">
+                <!-- Cartão Visual -->
+                <div class="bg-gradient-to-br from-nuPurple to-nuPurpleDark text-white rounded-2xl p-5 shadow-lg">
+                    <div class="flex justify-between items-start mb-8">
+                        <span class="text-2xl font-bold tracking-tighter">nu</span>
+                        <i class="fa-solid fa-wifi rotate-90 text-white/80"></i>
+                    </div>
+                    <p class="text-xs text-white/70 uppercase tracking-widest mb-1">Cartão Virtual</p>
+                    <p id="cardHolderName" class="text-sm font-semibold tracking-wide">Usuário</p>
+                </div>
+
+                <!-- Fatura e Limite -->
+                <div>
+                    <p class="text-xs font-semibold text-nuMuted uppercase">Fatura atual</p>
+                    <p id="modalFaturaValor" class="text-3xl font-bold mt-1">R$ 842,50</p>
+                    <div class="w-full bg-gray-200 h-2 rounded-full overflow-hidden mt-3">
+                        <div id="limitBar" class="bg-nuPurple h-full transition-all duration-300" style="width: 17%;"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-nuMuted mt-2">
+                        <span>Disponível: <strong id="modalLimiteDisp" class="text-nuText">R$ 4.157,50</strong></span>
+                        <span>Total: <strong id="modalLimiteTotal" class="text-nuText">R$ 5.000,00</strong></span>
+                    </div>
+                </div>
+
+                <!-- Ajustar Limite -->
+                <div class="bg-nuSurface p-4 rounded-2xl space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-semibold">Ajustar limite</span>
+                        <span id="sliderLimitValue" class="text-xs font-bold text-nuPurple">R$ 5.000,00</span>
+                    </div>
+                    <input id="limitSlider" type="range" min="1000" max="20000" step="500" value="5000" oninput="adjustLimit(this.value)" class="w-full accent-nuPurple">
+                </div>
+
+                <!-- Ações da Fatura -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="payFatura()" class="bg-nuPurple hover:bg-nuPurpleDark text-white font-semibold py-3.5 rounded-full text-sm transition">
+                        Pagar fatura
+                    </button>
+                    <button onclick="simulatePurchase()" class="bg-nuSurface hover:bg-gray-200 text-nuText font-semibold py-3.5 rounded-full text-sm transition">
+                        Simular compra
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Caixinhas -->
+        <div id="modalCaixinhas" class="modal hidden absolute inset-0 bg-white text-nuText z-30 flex flex-col animate-slide-up">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200">
+                <button onclick="closeModal('modalCaixinhas')" class="p-2 -ml-2 text-nuText hover:bg-nuSurface rounded-full">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+                <span class="font-semibold text-sm">Caixinhas</span>
+                <div class="w-8"></div>
+            </div>
+            <div class="p-5 flex-1 overflow-y-auto space-y-6">
+                <div class="bg-nuSurface p-5 rounded-2xl">
+                    <p class="text-xs font-semibold text-nuMuted uppercase">Total guardado</p>
+                    <p id="caixinhaSaldo" class="text-3xl font-bold mt-1">R$ 1.200,00</p>
+                    <p class="text-xs text-nuGreen font-semibold mt-1">Rendendo 100% do CDI</p>
+                </div>
+
+                <form onsubmit="handleCaixinha(event, 'in')" class="space-y-3">
+                    <label class="text-xs font-semibold text-nuMuted uppercase">Guardar ou resgatar valor (R$)</label>
+                    <input id="caixinhaAmount" type="number" step="0.01" min="0.01" required placeholder="0,00" class="w-full border-b-2 border-gray-200 focus:border-nuPurple outline-none py-2.5 text-2xl font-semibold bg-transparent">
+                    <div class="grid grid-cols-2 gap-3 pt-2">
+                        <button type="submit" class="bg-nuPurple hover:bg-nuPurpleDark text-white font-semibold py-3.5 rounded-full text-sm transition">
+                            Guardar
+                        </button>
+                        <button type="button" onclick="handleCaixinha(event, 'out')" class="bg-nuSurface hover:bg-gray-200 text-nuText font-semibold py-3.5 rounded-full text-sm transition">
+                            Resgatar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Planejamento / Investimentos ($) -->
+        <div id="modalPlanejamento" class="modal hidden absolute inset-0 bg-white text-nuText z-30 flex flex-col animate-slide-up">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200">
+                <button onclick="closeModal('modalPlanejamento')" class="p-2 -ml-2 text-nuText hover:bg-nuSurface rounded-full">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+                <span class="font-semibold text-sm">Planejamento</span>
+                <div class="w-8"></div>
+            </div>
+            <div class="p-5 flex-1 overflow-y-auto space-y-5">
+                <h3 class="text-xl font-semibold">Acompanhe seu dinheiro</h3>
+                <div class="bg-nuSurface rounded-2xl p-4 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-medium text-nuMuted">Saldo em Conta</span>
+                        <span id="planSaldo" class="text-sm font-semibold">R$ 2.540,80</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-medium text-nuMuted">Caixinhas</span>
+                        <span id="planCaixinhas" class="text-sm font-semibold">R$ 1.200,00</span>
+                    </div>
+                    <hr class="border-gray-200">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-bold">Total investido + conta</span>
+                        <span id="planTotal" class="text-base font-bold text-nuPurple">R$ 3.740,80</span>
+                    </div>
+                </div>
+                <button onclick="closeModal('modalPlanejamento'); openModal('modalCaixinhas');" class="w-full bg-nuPurple text-white font-semibold py-3.5 rounded-full text-sm">
+                    Ir para Caixinhas
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal Extrato / Conta Nubank -->
+        <div id="modalExtrato" class="modal hidden absolute inset-0 bg-white text-nuText z-30 flex flex-col animate-slide-up">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200">
+                <button onclick="closeModal('modalExtrato')" class="p-2 -ml-2 text-nuText hover:bg-nuSurface rounded-full">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+                <span class="font-semibold text-sm">Conta do Nubank</span>
+                <div class="w-8"></div>
+            </div>
+            <div class="p-5 flex-1 overflow-y-auto">
+                <p class="text-xs font-semibold text-nuMuted uppercase">Saldo disponível</p>
+                <p id="extratoSaldo" class="text-3xl font-bold mt-1 mb-5">R$ 2.540,80</p>
+
+                <!-- Filtros do Extrato -->
+                <div class="flex gap-2 mb-5">
+                    <button onclick="setExtratoFilter('all')" id="filterAll" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-nuPurple text-white transition">Tudo</button>
+                    <button onclick="setExtratoFilter('in')" id="filterIn" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-nuSurface text-nuText transition">Entradas</button>
+                    <button onclick="setExtratoFilter('out')" id="filterOut" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-nuSurface text-nuText transition">Saídas</button>
+                </div>
+
+                <h4 class="text-sm font-semibold mb-3">Histórico</h4>
+                <div id="extratoList" class="divide-y divide-gray-100"></div>
+            </div>
+        </div>
+
+        <!-- Modal Perfil e Configurações -->
+        <div id="modalPerfil" class="modal hidden absolute inset-0 bg-white text-nuText z-30 flex flex-col animate-slide-up">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200">
+                <button onclick="closeModal('modalPerfil')" class="p-2 -ml-2 text-nuText hover:bg-nuSurface rounded-full">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+                <span class="font-semibold text-sm">Configurações</span>
+                <div class="w-8"></div>
+            </div>
+            <div class="p-5 flex-1 space-y-6">
+                <form onsubmit="updateName(event)" class="space-y-3">
+                    <label class="text-xs font-semibold text-nuMuted uppercase">Seu nome no aplicativo</label>
+                    <input id="inputUserName" type="text" required class="w-full border-b-2 border-gray-200 focus:border-nuPurple outline-none py-2 text-base bg-transparent">
+                    <button type="submit" class="w-full bg-nuPurple text-white font-semibold py-3 rounded-full text-sm">Salvar nome</button>
+                </form>
+
+                <hr class="border-gray-200">
+
+                <form onsubmit="updateSaldo(event)" class="space-y-3">
+                    <label class="text-xs font-semibold text-nuMuted uppercase">Editar saldo da conta (R$)</label>
+                    <input id="inputUserSaldo" type="number" step="0.01" min="0" required class="w-full border-b-2 border-gray-200 focus:border-nuPurple outline-none py-2 text-base bg-transparent">
+                    <button type="submit" class="w-full bg-nuPurple text-white font-semibold py-3 rounded-full text-sm">Salvar saldo</button>
+                </form>
+
+                <hr class="border-gray-200">
+
+                <div>
+                    <p class="text-sm font-semibold mb-2">Reiniciar simulador</p>
+                    <p class="text-xs text-nuMuted mb-3">Volta os saldos, fatura e extrato para os valores iniciais.</p>
+                    <button onclick="resetApp()" class="w-full border border-red-500 text-red-500 font-semibold py-3 rounded-full text-sm hover:bg-red-50 transition">
+                        Resetar dados
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Ajuda -->
+        <div id="modalAjuda" class="modal hidden absolute inset-0 bg-white text-nuText z-30 flex flex-col animate-slide-up">
+            <div class="p-5 flex items-center justify-between border-b border-gray-200">
+                <button onclick="closeModal('modalAjuda')" class="p-2 -ml-2 text-nuText hover:bg-nuSurface rounded-full">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+                <span class="font-semibold text-sm">Sobre o Simulador</span>
+                <div class="w-8"></div>
+            </div>
+            <div class="p-5 flex-1 space-y-3 text-sm text-nuMuted leading-relaxed">
+                <p><strong class="text-nuText">Nubank Simulador</strong> é uma recriação interativa para fins educativos e de demonstração.</p>
+                <p>Nenhum dinheiro real é movimentado. Todos os dados são salvos localmente no seu navegador.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Estado inicial do simulador
+        const defaultState = {
+            userName: 'Usuário',
+            saldo: 2540.80,
+            caixinhas: 1200.00,
+            fatura: 842.50,
+            limiteTotal: 5000.00,
+            hideValues: false,
+            darkMode: false,
+            transactions: [
+                { id: 1, type: 'out', title: 'Transferência enviada', desc: 'Restaurante Sabor', amount: 64.90, date: 'Hoje' },
+                { id: 2, type: 'in', title: 'Pix recebido', desc: 'Lucas Andrade', amount: 250.00, date: 'Ontem' },
+                { id: 3, type: 'out', title: 'Compra no débito', desc: 'Padaria Central', amount: 18.50, date: '28 dez' }
+            ],
+            cards: [
+                { id: 1, name: 'Cartão Virtual Principal', last4: '4829', type: 'Virtual' },
+                { id: 2, name: 'Cartão Compras Online (Fictício)', last4: '7742', type: 'Virtual' }
+            ]
+        };
+
+        let state = JSON.parse(localStorage.getItem('nuSimState')) || JSON.parse(JSON.stringify(defaultState));
+        if (!state.cards || state.cards.length === 0) {
+            state.cards = [
+                { id: 1, name: 'Cartão Virtual Principal', last4: '4829', type: 'Virtual' },
+                { id: 2, name: 'Cartão Compras Online (Fictício)', last4: '7742', type: 'Virtual' }
+            ];
+        }
+        let currentExtratoFilter = 'all';
+
+        function saveState() {
+            localStorage.setItem('nuSimState', JSON.stringify(state));
+        }
+
+        function formatBRL(value) {
+            if (state.hideValues) return '••••';
+            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function formatBRLAlways(value) {
+            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function render() {
+            const setText = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            };
+
+            setText('userName', state.userName);
+            setText('cardHolderName', state.userName);
+            const inputName = document.getElementById('inputUserName');
+            if (inputName) inputName.value = state.userName;
+            const inputSaldo = document.getElementById('inputUserSaldo');
+            if (inputSaldo) inputSaldo.value = state.saldo.toFixed(2);
+
+            setText('saldoDisplay', formatBRL(state.saldo));
+            setText('faturaDisplay', formatBRL(state.fatura));
+            const limiteDisp = Math.max(0, state.limiteTotal - state.fatura);
+            setText('limiteDisponivelDisplay', formatBRL(limiteDisp));
+            setText('caixinhasTotalDisplay', formatBRL(state.caixinhas));
+
+            // Modais
+            setText('extratoSaldo', formatBRLAlways(state.saldo));
+            setText('caixinhaSaldo', formatBRLAlways(state.caixinhas));
+            setText('modalFaturaValor', formatBRLAlways(state.fatura));
+            setText('modalLimiteDisp', formatBRLAlways(limiteDisp));
+            setText('modalLimiteTotal', formatBRLAlways(state.limiteTotal));
+            setText('sliderLimitValue', formatBRLAlways(state.limiteTotal));
+            const slider = document.getElementById('limitSlider');
+            if (slider) slider.value = state.limiteTotal;
+
+            const pct = Math.min(100, (state.fatura / state.limiteTotal) * 100);
+            const bar = document.getElementById('limitBar');
+            if (bar) bar.style.width = `${pct}%`;
+
+            // Planejamento
+            setText('planSaldo', formatBRLAlways(state.saldo));
+            setText('planCaixinhas', formatBRLAlways(state.caixinhas));
+            setText('planTotal', formatBRLAlways(state.saldo + state.caixinhas));
+
+            // Ícone de privacidade
+            const eyeIcon = document.getElementById('eyeIcon');
+            if (eyeIcon) {
+                eyeIcon.className = state.hideValues ? 'fa-regular fa-eye-slash text-xl' : 'fa-regular fa-eye text-xl';
+            }
+
+            // Tema escuro / claro
+            document.body.classList.toggle('dark-mode', !!state.darkMode);
+            const themeIcon = document.getElementById('themeIcon');
+            if (themeIcon) {
+                themeIcon.className = state.darkMode ? 'fa-regular fa-sun text-xl' : 'fa-regular fa-moon text-xl';
+            }
+
+            renderExtrato();
+            renderCards();
+        }
+
+        function renderExtrato() {
+            const list = document.getElementById('extratoList');
+            if (!list) return;
+            list.innerHTML = '';
+
+            const filtered = state.transactions.filter(t => {
+                if (currentExtratoFilter === 'all') return true;
+                return t.type === currentExtratoFilter;
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = '<p class="text-sm text-nuMuted py-6 text-center">Nenhuma movimentação encontrada.</p>';
+                return;
+            }
+
+            filtered.forEach(t => {
+                const isIn = t.type === 'in';
+                const row = document.createElement('div');
+                row.className = 'py-3.5 flex items-center justify-between gap-3';
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-nuSurface flex items-center justify-center shrink-0">
+                            <i class="fa-solid ${isIn ? 'fa-arrow-down text-nuGreen' : 'fa-arrow-up text-nuText'} text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold leading-tight">${t.title}</p>
+                            <p class="text-xs text-nuMuted mt-0.5">${t.desc} • ${t.date}</p>
+                        </div>
+                    </div>
+                    <span class="text-sm font-semibold ${isIn ? 'text-nuGreen' : 'text-nuText'} shrink-0">
+                        ${isIn ? '+' : '-'} ${formatBRLAlways(t.amount)}
+                    </span>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function setExtratoFilter(filter) {
+            currentExtratoFilter = filter;
+            ['All', 'In', 'Out'].forEach(f => {
+                const btn = document.getElementById('filter' + f);
+                if (!btn) return;
+                if (f.toLowerCase() === filter) {
+                    btn.className = 'px-4 py-1.5 rounded-full text-xs font-semibold bg-nuPurple text-white transition';
+                } else {
+                    btn.className = 'px-4 py-1.5 rounded-full text-xs font-semibold bg-nuSurface text-nuText transition';
+                }
+            });
+            renderExtrato();
+        }
+
+        function renderCards() {
+            const list = document.getElementById('cardsList');
+            if (!list) return;
+            list.innerHTML = '';
+
+            if (state.cards.length === 0) {
+                list.innerHTML = '<p class="text-xs text-nuMuted py-2">Nenhum cartão virtual criado.</p>';
+                return;
+            }
+
+            state.cards.forEach(c => {
+                const item = document.createElement('div');
+                item.className = 'bg-nuSurface rounded-xl p-4 flex items-center justify-between';
+                item.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-wifi rotate-90 text-nuPurple"></i>
+                        <div>
+                            <p class="text-sm font-semibold">${c.name}</p>
+                            <p class="text-xs text-nuMuted">Virtual •••• ${c.last4}</p>
+                        </div>
+                    </div>
+                    <button onclick="deleteCard(${c.id})" class="text-red-500 hover:bg-red-50 p-2 rounded-full transition" title="Excluir cartão">
+                        <i class="fa-regular fa-trash-can text-sm"></i>
+                    </button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function createVirtualCard(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('newCardName');
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            const last4 = Math.floor(1000 + Math.random() * 9000).toString();
+            state.cards.push({ id: Date.now(), name, last4, type: 'Virtual' });
+            nameInput.value = '';
+            saveState();
+            render();
+            showToast(`Cartão "${name}" criado com sucesso!`);
+        }
+
+        function deleteCard(id) {
+            state.cards = state.cards.filter(c => c.id !== id);
+            saveState();
+            render();
+            showToast('Cartão virtual excluído.');
+        }
+
+        // Navegação de Modais
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function closeAllModals() {
+            document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'));
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const text = document.getElementById('toastMessage');
+            if (!toast) return;
+
+            text.textContent = msg;
+            icon.className = isError ? 'fa-solid fa-circle-exclamation text-red-400' : 'fa-solid fa-circle-check text-nuGreen';
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2800);
+        }
+
+        function togglePrivacy() {
+            state.hideValues = !state.hideValues;
+            saveState();
+            render();
+        }
+
+        function toggleTheme() {
+            state.darkMode = !state.darkMode;
+            saveState();
+            render();
+        }
+
+        function addTransaction(type, title, desc, amount) {
+            state.transactions.unshift({
+                id: Date.now(),
+                type,
+                title,
+                desc,
+                amount,
+                date: 'Agora'
+            });
+        }
+
+        // Ações Financeiras
+        function handlePix(e) {
+            e.preventDefault();
+            const dest = document.getElementById('pixDest').value.trim();
+            const amount = parseFloat(document.getElementById('pixAmount').value);
+            if (amount > state.saldo) {
+                showToast('Saldo insuficiente para este Pix.', true);
+                return;
+            }
+            state.saldo -= amount;
+            addTransaction('out', 'Pix enviado', dest, amount);
+            saveState();
+            render();
+            e.target.reset();
+            closeModal('modalPix');
+            showToast(`Pix de ${formatBRLAlways(amount)} enviado!`);
+        }
+
+        function handlePagar(e) {
+            e.preventDefault();
+            const desc = document.getElementById('pagarDesc').value.trim();
+            const amount = parseFloat(document.getElementById('pagarAmount').value);
+            if (amount > state.saldo) {
+                showToast('Saldo insuficiente para pagar este boleto.', true);
+                return;
+            }
+            state.saldo -= amount;
+            addTransaction('out', 'Pagamento de boleto', desc, amount);
+            saveState();
+            render();
+            e.target.reset();
+            closeModal('modalPagar');
+            showToast('Boleto pago com sucesso!');
+        }
+
+        function handleDeposito(e) {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('depAmount').value);
+            state.saldo += amount;
+            addTransaction('in', 'Depósito recebido', 'Conta do Nubank', amount);
+            saveState();
+            render();
+            e.target.reset();
+            closeModal('modalDepositar');
+            showToast(`Depósito de ${formatBRLAlways(amount)} realizado!`);
+        }
+
+        function selectRecargaValor(val) {
+            const input = document.getElementById('recargaAmount');
+            if (input) input.value = val;
+        }
+
+        function handleRecarga(e) {
+            e.preventDefault();
+            const num = document.getElementById('recargaNumero').value.trim();
+            const op = document.getElementById('recargaOperadora').value;
+            const amount = parseFloat(document.getElementById('recargaAmount').value);
+            if (amount > state.saldo) {
+                showToast('Saldo insuficiente para a recarga.', true);
+                return;
+            }
+            state.saldo -= amount;
+            addTransaction('out', `Recarga ${op}`, num, amount);
+            saveState();
+            render();
+            e.target.reset();
+            closeModal('modalRecarga');
+            showToast(`Recarga de ${formatBRLAlways(amount)} concluída!`);
+        }
+
+        function adjustLimit(val) {
+            state.limiteTotal = parseFloat(val);
+            saveState();
+            render();
+        }
+
+        function payFatura() {
+            if (state.fatura <= 0) {
+                showToast('Sua fatura já está zerada!');
+                return;
+            }
+            if (state.fatura > state.saldo) {
+                showToast('Saldo insuficiente para pagar a fatura.', true);
+                return;
+            }
+            const valorPago = state.fatura;
+            state.saldo -= valorPago;
+            state.fatura = 0;
+            addTransaction('out', 'Pagamento de fatura', 'Cartão de crédito', valorPago);
+            saveState();
+            render();
+            showToast('Fatura paga com sucesso!');
+        }
+
+        function simulatePurchase() {
+            const val = 120.00;
+            if (state.fatura + val > state.limiteTotal) {
+                showToast('Limite insuficiente no cartão.', true);
+                return;
+            }
+            state.fatura += val;
+            saveState();
+            render();
+            showToast(`Compra simulada de ${formatBRLAlways(val)}!`);
+        }
+
+        function handleCaixinha(e, mode) {
+            e.preventDefault();
+            const input = document.getElementById('caixinhaAmount');
+            const amount = parseFloat(input.value);
+            if (!amount || amount <= 0) {
+                showToast('Digite um valor válido.', true);
+                return;
+            }
+            if (mode === 'in') {
+                if (amount > state.saldo) {
+                    showToast('Saldo insuficiente na Conta.', true);
+                    return;
+                }
+                state.saldo -= amount;
+                state.caixinhas += amount;
+                addTransaction('out', 'Aplicação em Caixinha', 'Reserva', amount);
+                showToast(`${formatBRLAlways(amount)} guardado na Caixinha!`);
+            } else {
+                if (amount > state.caixinhas) {
+                    showToast('Saldo insuficiente na Caixinha.', true);
+                    return;
+                }
+                state.caixinhas -= amount;
+                state.saldo += amount;
+                addTransaction('in', 'Resgate de Caixinha', 'Reserva', amount);
+                showToast(`${formatBRLAlways(amount)} resgatado para a Conta!`);
+            }
+            input.value = '';
+            saveState();
+            render();
+        }
+
+        function updateName(e) {
+            e.preventDefault();
+            const val = document.getElementById('inputUserName').value.trim();
+            if (!val) return;
+            state.userName = val;
+            saveState();
+            render();
+            showToast('Nome atualizado!');
+        }
+
+        function updateSaldo(e) {
+            e.preventDefault();
+            const val = parseFloat(document.getElementById('inputUserSaldo').value);
+            if (isNaN(val) || val < 0) {
+                showToast('Digite um valor válido.', true);
+                return;
+            }
+            state.saldo = val;
+            saveState();
+            render();
+            showToast('Saldo atualizado!');
+        }
+
+        function resetApp() {
+            state = JSON.parse(JSON.stringify(defaultState));
+            saveState();
+            render();
+            closeAllModals();
+            showToast('Dados resetados para o padrão.');
+        }
+
+        // Inicialização
+        window.onload = () => {
+            render();
+        };
+    </script>
+</body>
+</html>
